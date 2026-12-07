@@ -93,14 +93,6 @@ export const MODELS: DeviceModel[] = [
   iphone("iphone-12-pro", "iPhone 12 Pro", "2020-10-23", s(["128GB", 999], ["256GB", 1099], ["512GB", 1299])),
   iphone("iphone-12", "iPhone 12", "2020-10-23", s(["64GB", 799], ["128GB", 849], ["256GB", 949])),
   iphone("iphone-12-mini", "iPhone 12 mini", "2020-11-13", s(["64GB", 699], ["128GB", 749], ["256GB", 849])),
-  iphone("iphone-11-pro-max", "iPhone 11 Pro Max", "2019-09-20", s(["64GB", 1099], ["256GB", 1249], ["512GB", 1449])),
-  iphone("iphone-11-pro", "iPhone 11 Pro", "2019-09-20", s(["64GB", 999], ["256GB", 1149], ["512GB", 1349])),
-  iphone("iphone-11", "iPhone 11", "2019-09-20", s(["64GB", 699], ["128GB", 749], ["256GB", 849])),
-  iphone("iphone-se-3rd-gen", "iPhone SE (3rd gen)", "2022-03-18", s(["64GB", 429], ["128GB", 479], ["256GB", 579])),
-  iphone("iphone-se-2nd-gen", "iPhone SE (2nd gen)", "2020-04-24", s(["64GB", 399], ["128GB", 449], ["256GB", 549])),
-  iphone("iphone-xs-max", "iPhone XS Max", "2018-09-21", s(["64GB", 1099], ["256GB", 1249], ["512GB", 1449])),
-  iphone("iphone-xs", "iPhone XS", "2018-09-21", s(["64GB", 999], ["256GB", 1149], ["512GB", 1349])),
-  iphone("iphone-xr", "iPhone XR", "2018-10-26", s(["64GB", 749], ["128GB", 799], ["256GB", 899])),
 
   // ---------- Samsung ----------
   samsung("galaxy-z-fold8", "Galaxy Z Fold8", "2026-07-25", s(["256GB", 1999], ["512GB", 2119], ["1TB", 2359]), true),
