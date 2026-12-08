@@ -40,7 +40,10 @@ export default async function PricingPage({ searchParams }: PageProps<"/admin/pr
       {saved && <p className="rounded-lg bg-cash-soft p-3 text-sm font-medium text-cash">Saved. All new offers now use these values.</p>}
 
       <section className="rounded-2xl border border-line bg-white p-5">
-        <h2 className="font-bold">Live example: {exModel.name} {exStorage.label} unlocked</h2>
+        <h2 className="font-bold">Formula example: {exModel.name} {exStorage.label} unlocked</h2>
+        <p className="mt-1 text-sm text-muted">
+          Models with a trade-in price (see Catalog) are priced from it instead; this formula applies to all the others.
+        </p>
         <table className="mt-3 w-full max-w-xl text-sm">
           <tbody className="divide-y divide-line">
             <tr><td className="py-1.5">Resale price {ex.resale.source === "manual" ? "(manual)" : `(${exStorage.msrp} × ${ex.resale.curvePct.toFixed(1)}% at ${ex.resale.ageMonths.toFixed(1)} months)`}</td><td className="text-right font-semibold">{money(R)}</td></tr>
@@ -82,15 +85,12 @@ export default async function PricingPage({ searchParams }: PageProps<"/admin/pr
                   <input id={`cond-${k}`} name={`condition.${k}`} defaultValue={settings.conditionPct[k]} className="field !w-24 text-right" inputMode="decimal" />
                 </div>
               ))}
-              <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
-                <label htmlFor="crackBackPct" className="text-sm">
-                  Cracked back: deduction %
-                  <span className="block text-xs text-muted">
-                    Front deducts 2× ({settings.crackBackPct * 2}%), front + back 3× ({settings.crackBackPct * 3}%).
-                  </span>
-                </label>
-                <input id="crackBackPct" name="crackBackPct" defaultValue={settings.crackBackPct} className="field !w-24 text-right" inputMode="decimal" />
-              </div>
+              {(Object.keys(settings.crackPct) as (keyof typeof settings.crackPct)[]).map((k, i) => (
+                <div key={k} className={`flex items-center justify-between gap-4 ${i === 0 ? "border-t border-line pt-3" : ""}`}>
+                  <label htmlFor={`crack-${k}`} className="text-sm">{CONDITION_LABELS[k]}</label>
+                  <input id={`crack-${k}`} name={`crack.${k}`} defaultValue={settings.crackPct[k]} className="field !w-24 text-right" inputMode="decimal" />
+                </div>
+              ))}
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-white p-5">
@@ -143,6 +143,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/admin/pr
           </div>
           <div>
             <label className="label" htmlFor="minOffer">Minimum offer (USD)</label>
+            <p className="mb-1 text-xs text-muted">Below this the site shows no price and sends the customer to WhatsApp.</p>
             <input id="minOffer" name="minOffer" defaultValue={settings.minOffer} className="field" inputMode="decimal" />
           </div>
         </section>

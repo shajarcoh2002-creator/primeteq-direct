@@ -130,7 +130,6 @@ export const MODELS: DeviceModel[] = [
   samsung("galaxy-z-flip3", "Galaxy Z Flip3 5G", "2021-08-27", s(["128GB", 999], ["256GB", 1049])),
   samsung("galaxy-s21-ultra", "Galaxy S21 Ultra 5G", "2021-01-29", s(["128GB", 1199], ["256GB", 1249], ["512GB", 1379])),
   samsung("galaxy-s21-plus", "Galaxy S21+ 5G", "2021-01-29", s(["128GB", 999], ["256GB", 1049])),
-  samsung("galaxy-s21", "Galaxy S21 5G", "2021-01-29", s(["128GB", 799], ["256GB", 849])),
 
   // ---------- Google ----------
   pixel("pixel-10-pro-fold", "Pixel 10 Pro Fold", "2025-10-09", s(["256GB", 1799], ["512GB", 1919], ["1TB", 2149])),
@@ -149,9 +148,7 @@ export const MODELS: DeviceModel[] = [
   pixel("pixel-7a", "Pixel 7a", "2023-05-10", s(["128GB", 499])),
   pixel("pixel-7-pro", "Pixel 7 Pro", "2022-10-13", s(["128GB", 899], ["256GB", 999], ["512GB", 1099])),
   pixel("pixel-7", "Pixel 7", "2022-10-13", s(["128GB", 599], ["256GB", 699])),
-  pixel("pixel-6a", "Pixel 6a", "2022-07-28", s(["128GB", 449])),
   pixel("pixel-6-pro", "Pixel 6 Pro", "2021-10-28", s(["128GB", 899], ["256GB", 999], ["512GB", 1099])),
-  pixel("pixel-6", "Pixel 6", "2021-10-28", s(["128GB", 599], ["256GB", 699])),
 
   // ---------- iPad (Wi-Fi launch prices; cellular handled by carrier adjustment) ----------
   ipad("ipad-pro-13-m5", "iPad Pro 13-inch (M5)", "2025-10-22", s(["256GB", 1299], ["512GB", 1499], ["1TB", 1899], ["2TB", 2299])),

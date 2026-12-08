@@ -202,6 +202,8 @@ export const es: Dict = {
     },
     brokenNote: "Según tus respuestas, tu equipo se cotiza como que no funciona completamente. Aun así puedes venderlo.",
     crackNote: "Aceptamos equipos con grietas: la oferta solo toma en cuenta la grieta.",
+    noOffer: "No tenemos una oferta automática para este equipo en esta condición. Escríbenos por WhatsApp y lo revisamos.",
+    noOfferCta: "Escríbenos por WhatsApp",
     summaryFooter: "Tu oferta se basa en tus respuestas y se confirma cuando revisamos tu equipo.",
   },
   summary: {

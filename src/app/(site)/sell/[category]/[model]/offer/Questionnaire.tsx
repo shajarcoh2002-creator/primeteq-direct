@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n/client";
 import { type Answers, type Condition, type Cracks, conditionFromAnswers } from "@/lib/pricing";
 import { CRACK_PARAM } from "@/lib/quote-params";
 import { QuoteSummary } from "@/components/QuoteSummary";
+import { CONTACT } from "@/lib/contact";
 
 const COSMETIC_IDS = ["flawless", "good", "fair", "poor"] as const;
 /** Index of the cellular check in t.q.checks — phones only. */
@@ -73,6 +74,9 @@ export function Questionnaire(props: Props) {
   const set = (patch: Partial<Answers>) => setA((prev) => ({ ...prev, ...patch }));
   const condition = conditionFromAnswers(a);
   const offer = condition ? offers[condition] : null;
+  /** Answered, but the offer is under the minimum: no price, send them to WhatsApp. */
+  const noOffer = condition !== null && !offer;
+  const whatsappUrl = `${CONTACT.whatsappUrl}?text=${encodeURIComponent(`${modelName} ${storage} — ${condition ? t.conditions[condition] : ""}`)}`;
 
   const locked2 = a.powersOn !== true;
   const locked3 = locked2 || a.functional !== true;
@@ -118,7 +122,11 @@ export function Questionnaire(props: Props) {
     router.push(`/checkout?${params}`);
   };
 
-  const continueButton = (
+  const continueButton = noOffer ? (
+    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">
+      {q.noOfferCta} <ArrowRight className="h-4 w-4" />
+    </a>
+  ) : (
     <button type="button" onClick={next} className="btn btn-primary w-full" aria-disabled={!condition}>
       {t.picker.continue} <ArrowRight className="h-4 w-4" />
     </button>
@@ -197,12 +205,13 @@ export function Questionnaire(props: Props) {
           </Question>
         </div>
 
-        {condition === "broken" && (
+        {noOffer && <p className="mt-4 rounded-xl bg-paper p-4 text-sm font-semibold text-ink">{q.noOffer}</p>}
+        {!noOffer && condition === "broken" && (
           <p className="mt-4 rounded-xl bg-paper p-4 text-sm text-ink-2">
             {q.brokenNote}
           </p>
         )}
-        {condition?.startsWith("crack_") && <p className="mt-4 rounded-xl bg-paper p-4 text-sm text-ink-2">{q.crackNote}</p>}
+        {!noOffer && condition?.startsWith("crack_") && <p className="mt-4 rounded-xl bg-paper p-4 text-sm text-ink-2">{q.crackNote}</p>}
 
         <div className="mt-8 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <Link href={`/sell/${category}/${modelSlug}`} className="btn btn-secondary">

@@ -31,7 +31,7 @@ export async function createOrder(_prev: CheckoutState, form: FormData): Promise
 
   const data = await quoteById(str("v"));
   const parsed = parseAnswers((k) => str(k));
-  if (!data || !parsed) return fail(E.expired);
+  if (!data || !parsed || !data.quote.offers[parsed.condition]) return fail(E.expired);
 
   const country = str("country") as Country;
   if (country !== "US" && country !== "PA") return fail(E.country);

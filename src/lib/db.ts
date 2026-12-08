@@ -7,6 +7,8 @@ import {
   type Answers,
   type Condition,
   type PricingSettings,
+  type AnchorPrices,
+  DEFAULT_ANCHORS,
   type ResaleOverrides,
   mergeSettings,
   quoteVariant,
@@ -30,11 +32,20 @@ export async function saveOverrides(overrides: ResaleOverrides) {
   await setDoc("resale-overrides", overrides);
 }
 
+/** Trade-in anchors (top-storage price per model). Defaults apply until the admin edits one. */
+export async function getAnchors(): Promise<AnchorPrices> {
+  return getDoc<AnchorPrices>("anchor-prices", DEFAULT_ANCHORS);
+}
+
+export async function saveAnchors(anchors: AnchorPrices) {
+  await setDoc("anchor-prices", anchors);
+}
+
 export async function quoteById(variant: string, now = new Date()) {
   const parsed = parseVariantId(variant);
   if (!parsed) return null;
-  const [settings, overrides] = await Promise.all([getSettings(), getOverrides()]);
-  return { ...parsed, quote: quoteVariant(parsed.model, parsed.storage, parsed.carrier, settings, overrides, now), settings };
+  const [settings, overrides, anchors] = await Promise.all([getSettings(), getOverrides(), getAnchors()]);
+  return { ...parsed, quote: quoteVariant(parsed.model, parsed.storage, parsed.carrier, settings, overrides, anchors, now), settings };
 }
 
 // ---------- Calibration references (competitor prices checked by hand) ----------

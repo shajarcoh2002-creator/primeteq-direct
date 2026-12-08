@@ -1,14 +1,14 @@
 import { CATEGORIES, MODELS } from "@/data/catalog";
-import { getOverrides, getSettings } from "@/lib/db";
+import { getAnchors, getOverrides, getSettings } from "@/lib/db";
 import { getDevicePhotos } from "@/lib/photos";
 import { quoteVariant, resaleKey } from "@/lib/pricing";
-import { importResaleCsv, setResale } from "../../actions";
+import { importResaleCsv, setAnchor, setResale } from "../../actions";
 
 export default async function CatalogPage({ searchParams }: PageProps<"/admin/catalog">) {
   const sp = await searchParams;
   const cat = typeof sp.cat === "string" ? sp.cat : "iphone";
   const imported = typeof sp.imported === "string" ? sp.imported : null;
-  const [settings, overrides, photos] = await Promise.all([getSettings(), getOverrides(), getDevicePhotos()]);
+  const [settings, overrides, anchors, photos] = await Promise.all([getSettings(), getOverrides(), getAnchors(), getDevicePhotos()]);
   const models = MODELS.filter((m) => m.category === cat);
   const withPhoto = MODELS.filter((m) => photos[m.slug]).length;
   const missingHere = models.filter((m) => !photos[m.slug]).map((m) => m.slug);
@@ -19,8 +19,10 @@ export default async function CatalogPage({ searchParams }: PageProps<"/admin/ca
       <div>
         <h1 className="text-2xl font-bold">Catalog & prices</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Current offers per model ({best === "wifi" ? "Wi-Fi" : "unlocked"}). Entering a <strong>manual resale price</strong> (what you get paid for that
-          device in good condition) replaces the depreciation curve for that model. Leave it empty to use the curve.
+          Current offers per model ({best === "wifi" ? "Wi-Fi" : "unlocked"}). A <strong>trade-in price</strong> is what we pay for the model&apos;s
+          highest storage in the best condition (based on Apple Trade In); smaller storage is worked out from it automatically. Models without one use
+          the formula: enter a <strong>manual resale price</strong> (what you get paid for that device in good condition) to replace the depreciation
+          curve, or leave it empty to use the curve.
         </p>
       </div>
 
@@ -63,6 +65,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/admin/ca
               <th className="p-3">Released</th>
               <th className="p-3 text-right">Launch price</th>
               <th className="p-3 text-right">Est. resale</th>
+              <th className="p-3">Trade-in price</th>
               <th className="p-3 text-right">Good</th>
               <th className="p-3 text-right">Scratched</th>
               <th className="p-3 text-right">Damaged</th>
@@ -73,7 +76,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/admin/ca
           <tbody className="divide-y divide-line">
             {models.flatMap((m) =>
               m.storage.map((s, i) => {
-                const q = quoteVariant(m, s, best, settings, overrides);
+                const q = quoteVariant(m, s, best, settings, overrides, anchors);
                 return (
                   <tr key={`${m.slug}-${s.label}`} className={i === 0 ? "border-t-2 border-line" : ""}>
                     <td className="p-3">
@@ -95,6 +98,16 @@ export default async function CatalogPage({ searchParams }: PageProps<"/admin/ca
                       ${Math.round(q.resale.resale)}
                       <span className="block text-xs text-muted">{q.resale.source === "manual" ? "manual" : `curve ${q.resale.curvePct.toFixed(0)}%`}</span>
                     </td>
+                    <td className="p-3">
+                      {i === 0 && (
+                        <form action={setAnchor} className="flex gap-2">
+                          <input type="hidden" name="model" value={m.slug} />
+                          <input name="anchor" defaultValue={anchors[m.slug] ?? ""} placeholder="—" title={`${m.name} ${m.storage[m.storage.length - 1].label}, best condition`} className="field !w-24 !py-1.5 text-right" inputMode="decimal" />
+                          <button className="rounded-lg border border-line px-2 text-xs font-semibold hover:border-brand">OK</button>
+                        </form>
+                      )}
+                      {i > 0 && q.anchor && <span className="text-xs text-muted">{Math.round((q.base / q.anchor) * 100)}% of top</span>}
+                    </td>
                     <td className="p-3 text-right font-bold text-cash">${q.offers.good}</td>
                     <td className="p-3 text-right">${q.offers.fair}</td>
                     <td className="p-3 text-right">${q.offers.poor}</td>
@@ -103,7 +116,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/admin/ca
                       <form action={setResale} className="flex gap-2">
                         <input type="hidden" name="model" value={m.slug} />
                         <input type="hidden" name="storage" value={s.label} />
-                        <input name="resale" defaultValue={overrides[resaleKey(m.slug, s.label)] ?? ""} placeholder="—" className="field !w-24 !py-1.5 text-right" inputMode="decimal" />
+                        <input name="resale" disabled={!!q.anchor} defaultValue={overrides[resaleKey(m.slug, s.label)] ?? ""} placeholder="—" className="field !w-24 !py-1.5 text-right" inputMode="decimal" />
                         <button className="rounded-lg border border-line px-2 text-xs font-semibold hover:border-brand">OK</button>
                       </form>
                     </td>

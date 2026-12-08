@@ -1,15 +1,15 @@
 import { CARRIER_LABELS, type CurveId, MODELS, getCategory, parseVariantId, variantId } from "@/data/catalog";
-import { getCalibrationRefs, getOverrides, getSettings } from "@/lib/db";
+import { getAnchors, getCalibrationRefs, getOverrides, getSettings } from "@/lib/db";
 import { CONDITIONS, CONDITION_LABELS, CURVE_LABELS, quoteVariant } from "@/lib/pricing";
 import { addCalibrationRef, applyCalibration, deleteCalibrationRef } from "../../actions";
 
 export default async function CalibrationPage({ searchParams }: PageProps<"/admin/calibration">) {
   const error = (await searchParams).error === "1";
-  const [settings, overrides, refs] = await Promise.all([getSettings(), getOverrides(), getCalibrationRefs()]);
+  const [settings, overrides, anchors, refs] = await Promise.all([getSettings(), getOverrides(), getAnchors(), getCalibrationRefs()]);
 
   const rows = refs.map((r) => {
     const v = parseVariantId(r.variantId);
-    const ours = v ? quoteVariant(v.model, v.storage, v.carrier, settings, overrides).offers[r.condition] : null;
+    const ours = v ? quoteVariant(v.model, v.storage, v.carrier, settings, overrides, anchors).offers[r.condition] : null;
     const diff = ours ? ((ours - r.referencePrice) / r.referencePrice) * 100 : null;
     return { r, v, ours, diff };
   });

@@ -25,6 +25,8 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   if (!data || !parsed) notFound();
 
   const offer = data.quote.offers[parsed.condition];
+  // No automatic offer for this device/condition (under the minimum): nothing to check out.
+  if (!offer) notFound();
   const photo = await getDevicePhoto(data.model.slug);
   const hidden = { v: get("v")!, p: get("p") ?? "", f: get("f") ?? "", n: get("n") ?? "", k: get("k") ?? "" };
   const carrierTitle = data.category.kind === "tablet" ? t.picker.connectivity : t.picker.carrier;

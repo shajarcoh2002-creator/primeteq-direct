@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { CurveId } from "@/data/catalog";
-import { parseVariantId } from "@/data/catalog";
+import { MODELS, parseVariantId } from "@/data/catalog";
 import { requireAdmin } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { orderConfirmationEmail, shippingLabelEmail } from "@/lib/emails";
@@ -12,11 +12,13 @@ import { notifyNewOrder } from "@/lib/whatsapp";
 import {
   type OrderStatus,
   STATUS_LABELS,
+  getAnchors,
   getCalibrationRefs,
   getOrder,
   getOverrides,
   getSettings,
   quoteById,
+  saveAnchors,
   saveCalibrationRefs,
   saveOrder,
   saveOverrides,
@@ -128,8 +130,10 @@ export async function savePricing(form: FormData) {
     const v = num(form, `condition.${k}`);
     if (Number.isFinite(v)) next.conditionPct[k] = v;
   }
-  const crack = num(form, "crackBackPct");
-  if (Number.isFinite(crack) && crack >= 0 && crack <= 33) next.crackBackPct = crack;
+  for (const k of Object.keys(next.crackPct) as (keyof PricingSettings["crackPct"])[]) {
+    const v = num(form, `crack.${k}`);
+    if (Number.isFinite(v) && v >= 0 && v <= 100) next.crackPct[k] = v;
+  }
   for (const k of Object.keys(next.carrierPct) as (keyof PricingSettings["carrierPct"])[]) {
     const v = num(form, `carrier.${k}`);
     if (Number.isFinite(v)) next.carrierPct[k] = v;
@@ -170,6 +174,20 @@ export async function setResale(form: FormData) {
   if (raw === "" || !(v > 0)) delete overrides[key];
   else overrides[key] = v;
   await saveOverrides(overrides);
+  revalidatePath("/", "layout");
+}
+
+/** Trade-in anchor: what we pay for the model's highest storage (best condition, unlocked). Empty = use the formula. */
+export async function setAnchor(form: FormData) {
+  await requireAdmin();
+  const slug = String(form.get("model"));
+  if (!MODELS.some((m) => m.slug === slug)) return;
+  const raw = String(form.get("anchor") ?? "").trim();
+  const anchors = { ...(await getAnchors()) };
+  const v = num(form, "anchor");
+  if (raw === "" || !(v > 0)) delete anchors[slug];
+  else anchors[slug] = v;
+  await saveAnchors(anchors);
   revalidatePath("/", "layout");
 }
 
@@ -235,7 +253,8 @@ export async function applyCalibration(form: FormData) {
   for (const r of refs) {
     if (r.condition !== "good" && r.condition !== "flawless") continue;
     const q = await quoteById(r.variantId);
-    if (!q || q.model.curve !== curve) continue;
+    // Models priced from a trade-in anchor don't use the formula, so they can't calibrate it.
+    if (!q || q.model.curve !== curve || q.quote.anchor) continue;
     const ours = q.quote.offers[r.condition];
     if (ours > 0) ratios.push(r.referencePrice / ours);
   }

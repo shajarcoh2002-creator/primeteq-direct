@@ -202,6 +202,8 @@ export const en = {
     },
     brokenNote: "Based on your answers, your device is quoted as not fully working. You can still sell it.",
     crackNote: "Cracked devices are welcome — the offer just takes the crack into account.",
+    noOffer: "We don’t have an automatic offer for this device in this condition. Message us on WhatsApp and we’ll take a look.",
+    noOfferCta: "Message us on WhatsApp",
     summaryFooter: "Your offer is based on your answers and confirmed when we inspect your device.",
   },
   summary: {
