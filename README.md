@@ -111,3 +111,14 @@ Ver: {{8}}
 ```
 
 Mientras no esté configurado, cada orden en el admin tiene el botón **Send summary by WhatsApp**, que abre WhatsApp con el resumen listo para enviar. `/api/health` muestra `whatsappConfigured`.
+
+## Catálogo de compra y reservas de 48 horas
+
+La sección `/buy` se conecta al Inventory Manager para mostrar equipos publicados
+con fotos revisadas y precios de venta. Las reservas duran 48 horas; se paga y retira
+el equipo en BH Tech (efectivo, Yappy o tarjeta). No hay checkout ni cobro en línea.
+
+La función queda desactivada hasta configurar y validar la integración. Consulta
+[Browse and reserve](docs/browse-and-reserve.md) para el contrato de API, pruebas,
+variables de entorno, notificaciones y orden seguro de lanzamiento. No conectes
+previews de Vercel a inventario, correo o WhatsApp de producción.
