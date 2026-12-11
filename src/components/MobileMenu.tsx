@@ -7,7 +7,7 @@ import { Menu, X } from "lucide-react";
 import { CATEGORIES } from "@/data/catalog";
 import { useI18n } from "@/i18n/client";
 import { LanguageToggle } from "./LanguageToggle";
-import { MAIN_NAV, useSection } from "./MainNav";
+import { getMainNav, useSection } from "./MainNav";
 
 interface NavLink {
   label: string;
@@ -19,7 +19,7 @@ interface NavLink {
 export function MobileMenu({ utility }: { utility: NavLink[] }) {
   const [open, setOpen] = useState(false);
   const section = useSection();
-  const { t } = useI18n();
+  const { t,buyEnabled } = useI18n();
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -66,7 +66,7 @@ export function MobileMenu({ utility }: { utility: NavLink[] }) {
               }
             >
               <div className="grid grid-cols-2 gap-2">
-                {MAIN_NAV.map((nav) => {
+                {getMainNav(buyEnabled).map((nav) => {
                   const l = { ...nav, label: t.nav[nav.id] };
                   const current = l.id === section;
                   const cls = "flex flex-col items-center rounded-xl border py-3 text-center text-sm font-bold uppercase tracking-[0.08em]";
