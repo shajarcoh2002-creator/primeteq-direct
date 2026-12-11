@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 
-// Buy is shown as "coming soon" and is intentionally not a link.
-export const MAIN_NAV = [
-  { id: "buy", href: null, soon: true },
+// A server-provided feature flag keeps Buy hidden until integration is ready.
+export const getMainNav = (enabled:boolean) => [
+  { id: "buy", href: enabled ? "/buy" : null, soon: !enabled },
   { id: "sell", href: "/", soon: false },
 ] as const;
 
@@ -18,10 +18,10 @@ export function useSection() {
 
 export function MainNav() {
   const section = useSection();
-  const { t } = useI18n();
+  const { t, buyEnabled } = useI18n();
   return (
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-      {MAIN_NAV.map((nav) => {
+      {getMainNav(buyEnabled).map((nav) => {
         const l = { ...nav, label: t.nav[nav.id] };
         const current = l.id === section;
         const inner = (
