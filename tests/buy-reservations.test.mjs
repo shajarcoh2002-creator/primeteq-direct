@@ -243,3 +243,57 @@ test("customer confirmations are bilingual, escape user text and describe expire
     /no longer active/,
   );
 });
+
+
+test("launch email test requires admin, closed Buy, same origin and real SMTP; recipients and templates are fixed", async () => {
+  let admin = false, enabled = false, smtp = true;
+  const sent = [];
+  const route = await moduleAt("src/app/admin/reservation-email-test/route.ts", {
+    "node:crypto": { randomUUID: () => "synthetic-test-id" },
+    "@/lib/auth": { isAdmin: async () => admin },
+    "@/lib/email": { get emailConfigured() { return smtp; } },
+    "@/lib/inventory-api": { buyEnabled: () => enabled },
+    "@/lib/reservation-notifications": { deliverReservationNotification: async j => { sent.push(j); return true; } },
+  });
+  const req = origin => new Request("https://site.example/admin/reservation-email-test", { method: "POST", headers: { origin }, body: "email=outsider@example.invalid" });
+  assert.equal((await route.GET()).status, 401);
+  assert.equal((await route.POST(req("https://site.example"))).status, 401);
+  admin = true; enabled = true;
+  assert.equal((await route.POST(req("https://site.example"))).status, 409);
+  enabled = false;
+  assert.equal((await route.POST(req("https://other.example"))).status, 403);
+  assert.equal(sent.length, 0);
+  const response = await route.POST(req("https://site.example"));
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent.map(j => [j.channel, j.language, j.email]), [
+    ["customer_email", "es", "orenhashemi@gmail.com"],
+    ["customer_email", "en", "orenhashemi@gmail.com"],
+    ["store_email", "en", "orenhashemi@gmail.com"],
+  ]);
+  assert.ok(sent.every(j => j.reference.startsWith("EMAIL-TEST-") && j.item_json.includes("no device reserved")));
+});
+
+
+test("launch email test cannot succeed with missing SMTP or delivery errors and never returns raw errors", async () => {
+  let calls = 0;
+  const mocks = {
+    "node:crypto": { randomUUID: () => "synthetic-test-id" },
+    "@/lib/auth": { isAdmin: async () => true },
+    "@/lib/email": { emailConfigured: false },
+    "@/lib/inventory-api": { buyEnabled: () => false },
+    "@/lib/reservation-notifications": { deliverReservationNotification: async () => { calls++; throw new Error("PRIVATE-SMTP-DETAIL"); } },
+  };
+  const req = () => new Request("https://site.example/admin/reservation-email-test", { method: "POST", headers: { origin: "https://site.example" } });
+  const missing = await moduleAt("src/app/admin/reservation-email-test/route.ts", mocks);
+  assert.equal((await missing.POST(req())).status, 503);
+  assert.equal(calls, 0);
+  mocks["@/lib/email"].emailConfigured = true;
+  const failed = await moduleAt("src/app/admin/reservation-email-test/route.ts", mocks);
+  const response = await failed.POST(req());
+  assert.equal(response.status, 502);
+  const body = await response.text();
+  assert.equal(JSON.parse(body).ok, false);
+  assert.ok(!body.includes("PRIVATE-SMTP-DETAIL"));
+  assert.equal(calls, 3);
+});
