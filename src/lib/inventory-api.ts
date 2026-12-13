@@ -80,9 +80,9 @@ export async function getCatalog(): Promise<Catalog> {
     ...catalog,
     items: catalog.items.map((item) => ({
       ...item,
-      photos: item.photos
+      photos: (Array.isArray(item.photos) ? item.photos : [])
         .filter((path) =>
-          /^\/api\/storefront\/photos\/[a-zA-Z0-9-]+$/.test(path),
+          typeof path === "string" && /^\/api\/storefront\/photos\/[a-zA-Z0-9-]+$/.test(path),
         )
         .map((path) => `${origin}${path}`),
     })),

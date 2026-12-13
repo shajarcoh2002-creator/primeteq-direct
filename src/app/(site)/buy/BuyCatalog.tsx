@@ -7,8 +7,8 @@ import { CONTACT } from "@/lib/contact";
 const copy = {
   en: {
     title: "Find your next phone",
-    intro:
-      "Reserve online for 48 hours. Pay and pick up at BH Tech in Panama City.",
+    intro: (hours: number) =>
+      `Reserve online for ${hours} hours. Pay and pick up at BH Tech in Panama City.`,
     search: "Search model, storage or color",
     all: "All conditions",
     available: "Available",
@@ -20,7 +20,7 @@ const copy = {
     phone: "WhatsApp (with country code)",
     email: "Email",
     cancel: "Cancel",
-    send: "Reserve for 48 hours",
+    send: (hours: number) => `Reserve for ${hours} hours`,
     sending: "Reserving…",
     terms:
       "Your contact details will be used to manage this reservation. No online payment. Pay in store by cash, Yappy or card.",
@@ -38,13 +38,14 @@ const copy = {
       "This device or its price changed. Refresh the catalog or choose another device.",
     refresh: "Refresh catalog",
     photos: "Product photos",
+    noPhoto: "Photo coming soon",
     held: "This device is now reserved.",
-    accept: "I understand the 48-hour hold and in-store payment/pickup.",
+    accept: (hours: number) => `I understand the ${hours}-hour hold and in-store payment/pickup.`,
   },
   es: {
     title: "Encuentra tu próximo teléfono",
-    intro:
-      "Reserva en línea por 48 horas. Paga y retira en BH Tech, Ciudad de Panamá.",
+    intro: (hours: number) =>
+      `Reserva en línea por ${hours} horas. Paga y retira en BH Tech, Ciudad de Panamá.`,
     search: "Buscar modelo, capacidad o color",
     all: "Todas las condiciones",
     available: "Disponible",
@@ -56,7 +57,7 @@ const copy = {
     phone: "WhatsApp (con código de país)",
     email: "Correo electrónico",
     cancel: "Cancelar",
-    send: "Reservar por 48 horas",
+    send: (hours: number) => `Reservar por ${hours} horas`,
     sending: "Reservando…",
     terms:
       "Usaremos tus datos para gestionar esta reserva. Sin pago en línea. Paga en tienda en efectivo, Yappy o tarjeta.",
@@ -74,8 +75,9 @@ const copy = {
       "El equipo o su precio cambió. Actualiza el catálogo o elige otro equipo.",
     refresh: "Actualizar catálogo",
     photos: "Fotos del producto",
+    noPhoto: "Foto próximamente",
     held: "Este equipo está reservado.",
-    accept: "Entiendo la reserva de 48 horas y el pago/retiro en tienda.",
+    accept: (hours: number) => `Entiendo la reserva de ${hours} horas y el pago/retiro en tienda.`,
   },
 };
 export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
@@ -170,7 +172,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
       <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
         {t.title}
       </h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted">{t.intro}</p>
+      <p className="mt-4 max-w-2xl text-lg text-muted">{t.intro(catalog.hold_hours)}</p>
       <div className="mt-8 flex flex-wrap gap-3">
         <input
           type="search"
@@ -204,7 +206,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
             key={item.id}
             className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
           >
-            <Image
+            {item.photos?.[0] ? <Image
               unoptimized
               width={640}
               height={480}
@@ -212,7 +214,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
               alt={`${item.model} ${item.color}`}
               className="aspect-[4/3] w-full object-contain bg-paper p-4"
               loading="lazy"
-            />
+            /> : <div className="flex aspect-[4/3] items-center justify-center bg-paper p-4 text-muted">{t.noPhoto}</div>}
             <div className="space-y-3 p-5">
               <span
                 className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${item.availability === "available" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}
@@ -260,16 +262,16 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
         {selected && (
           <>
             <div className="mt-4">
-              <Image
+              {selected.photos?.[photo] ? <Image
                 unoptimized
                 width={640}
                 height={480}
                 src={selected.photos[photo]}
                 alt={`${selected.model} ${selected.color}`}
                 className="h-48 w-full object-contain"
-              />
+              /> : <div className="flex h-48 items-center justify-center bg-paper text-muted">{t.noPhoto}</div>}
               <div className="mt-2 flex gap-2">
-                {selected.photos.map((url, index) => (
+                {(selected.photos ?? []).map((url, index) => (
                   <button
                     type="button"
                     key={url}
@@ -330,7 +332,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
               <p className="text-sm text-muted">{t.terms}</p>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" required className="mt-1" />
-                {t.accept}
+                {t.accept(catalog.hold_hours)}
               </label>
               {error && (
                 <p role="alert" className="text-sm text-red-700">
@@ -351,7 +353,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
                   className="btn btn-primary"
                   disabled={busy}
                 >
-                  {busy ? t.sending : t.send}
+                  {busy ? t.sending : t.send(catalog.hold_hours)}
                 </button>
               </div>
             </form>

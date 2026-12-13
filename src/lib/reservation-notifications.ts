@@ -16,6 +16,7 @@ type Job = {
   price_cents: number;
   item_json: string;
   expires_at: string;
+  hold_hours: number;
   status: string;
 };
 const escape = (text: string) =>
@@ -47,7 +48,7 @@ export function reservationMessage(job: Job) {
     ? [
         `Hola ${job.name},`,
         active
-          ? "Tu dispositivo está reservado por 48 horas."
+          ? `Tu dispositivo está reservado por ${job.hold_hours} horas.`
           : "Esta reserva ya no está activa. Contacta a BH Tech antes de visitar la tienda.",
         `${item.model} ${item.storage || ""} · ${amount}`,
         `Referencia: ${job.reference}`,
@@ -59,7 +60,7 @@ export function reservationMessage(job: Job) {
     : [
         `Hi ${job.name},`,
         active
-          ? "Your device is reserved for 48 hours."
+          ? `Your device is reserved for ${job.hold_hours} hours.`
           : "This reservation is no longer active. Contact BH Tech before visiting the store.",
         `${item.model} ${item.storage || ""} · ${amount}`,
         `Reference: ${job.reference}`,
