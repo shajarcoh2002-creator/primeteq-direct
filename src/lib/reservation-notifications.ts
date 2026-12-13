@@ -76,7 +76,7 @@ export function reservationMessage(job: Job) {
     html: `<div style="font:16px Arial;max-width:600px;color:#142638">${lines.map((line) => `<p>${escape(line)}</p>`).join("")}</div>`,
   };
 }
-async function deliver(job: Job): Promise<boolean> {
+export async function deliverReservationNotification(job: Job): Promise<boolean> {
   const message = reservationMessage(job),
     item = JSON.parse(job.item_json);
   if (job.channel === "customer_email")
@@ -146,7 +146,7 @@ export async function processReservationNotifications() {
     jobs.map(async (job) => {
       let ok = false;
       try {
-        ok = await deliver(job);
+        ok = await deliverReservationNotification(job);
       } catch {
         /* Durable retry stays in inventory. */
       }
