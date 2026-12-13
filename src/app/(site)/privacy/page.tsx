@@ -13,6 +13,16 @@ export default async function PrivacyPage() {
 
   const es: LegalSection[] = [
     {
+      title: "Reservas de equipos para comprar",
+      body: (
+        <>
+          <p>Aviso de reservas actualizado el 13 de diciembre de 2026.</p>
+          <p>Cuando reservas un equipo, guardamos tu nombre, correo electrónico, número de WhatsApp, idioma, el equipo elegido, precio, referencia, fechas y estado de la reserva en nuestro sistema de inventario. Nuestro personal autorizado usa estos datos para mantener la reserva, confirmar la disponibilidad y coordinar el pago y retiro en BH Tech.</p>
+          <p>Los datos de la reserva se usan para enviarte la confirmación por correo y avisar a nuestro equipo por correo y, cuando esté conectado, WhatsApp. Los proveedores de alojamiento y mensajería procesan la información necesaria para prestar esos servicios. La reserva en línea no recopila datos de tarjeta ni cobra un pago. Para solicitar acceso, corrección o eliminación de tus datos, escríbenos a {mail}.</p>
+        </>
+      ),
+    },
+    {
       title: "Información que recopilamos",
       body: (
         <ul>
@@ -96,6 +106,16 @@ export default async function PrivacyPage() {
   ];
 
   const en: LegalSection[] = [
+    {
+      title: "Reservations for devices to buy",
+      body: (
+        <>
+          <p>Reservation notice updated December 13, 2026.</p>
+          <p>When you reserve a device, we store your name, email, WhatsApp number, language, selected device, price, reference, dates and reservation status in our inventory system. Authorized staff use these details to hold the device, confirm availability and arrange payment and pickup at BH Tech.</p>
+          <p>Reservation details are used to email your confirmation and notify our team by email and, when connected, WhatsApp. Hosting and messaging providers process the information needed to deliver those services. Online reservations do not collect card details or charge a payment. To request access, correction or deletion of your data, email {mail}.</p>
+        </>
+      ),
+    },
     {
       title: "Information we collect",
       body: (
@@ -185,8 +205,8 @@ export default async function PrivacyPage() {
       intro={
         <p>
           {lang === "es"
-            ? `Esta política explica qué información recopila ${P.company} cuando usas ${CONTACT.website}, cómo la usamos y qué opciones tienes. Solo recopilamos lo necesario para comprar tu equipo y pagarte.`
-            : `This policy explains what information ${P.company} collects when you use ${CONTACT.website}, how we use it and the choices you have. We only collect what we need to buy your device and pay you.`}
+            ? `Esta política explica qué información recopila ${P.company} cuando usas ${CONTACT.website}, cómo la usamos y qué opciones tienes. Recopilamos información para gestionar la compra de tu equipo, pagarte y atender tus reservas de equipos para comprar.`
+            : `This policy explains what information ${P.company} collects when you use ${CONTACT.website}, how we use it and the choices you have. We collect information to manage buying your device, paying you and handling your reservations for devices to buy.`}
         </p>
       }
       sections={lang === "es" ? es : en}
