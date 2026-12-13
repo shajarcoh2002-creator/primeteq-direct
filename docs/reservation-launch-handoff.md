@@ -52,7 +52,8 @@ Set these in the existing `prime-teq / primeteq-direct` project, **Production on
 
 Preserve existing Neon, admin, SMTP, `WHATSAPP_TOKEN` and
 `WHATSAPP_PHONE_NUMBER_ID` settings. Confirm the existing SMTP transport can send
-customer and store confirmations. No new Neon tables or online checkout settings
+customer and store confirmations. The owner approved email-first launch on
+December 13, 2026; Meta credentials and a WhatsApp template are deferred. No new Neon tables or online checkout settings
 are needed. Variable changes require a new deployment/redeployment to take effect.
 
 The reservation WhatsApp template needs eight body parameters: reservation
@@ -73,6 +74,7 @@ verify its exact commit at `/__release.json`, and configure:
 - Secret `STOREFRONT_API_KEY`: matching production value from the secure exchange.
 - `STOREFRONT_ENABLED=true`: only after the migration is verified.
 - `STOREFRONT_NOTIFICATION_URL=https://primeteqdirect.com/api/inventory-notifications`.
+- `STOREFRONT_WHATSAPP_ENABLED=false`: email-first launch; enable only after Meta setup and delivery verification.
 
 Preserve the existing hourly schedule and Phonecheck, stock history, employee
 accounts, sessions, existing secrets and bindings. Nothing is automatically published.
@@ -89,12 +91,11 @@ accounts, sessions, existing secrets and bindings. Nothing is automatically publ
 4. Verify missing photos and an empty catalog, Spanish/English duration and email,
    simultaneous customers competing for one device, request retries, cancellation,
    expiration, conflicting stock allocations and paid pickup in synthetic staging.
-   Confirm customer email, store email and store WhatsApp delivery/acknowledgement;
+   Confirm customer and store email delivery/acknowledgement; WhatsApp is deferred;
    local outbox previews do not prove delivery. Provide sanitized results/logs,
    deployment URL and commit SHA, never credentials or customer details.
 5. Finish the production inventory setup above and publish the updated privacy
-   policy covering reservation contacts stored in inventory. Confirm notification
-   template approval and a controlled production notification test before accepting
+   policy covering reservation contacts stored in inventory. Complete a controlled production email notification test before accepting
    real customer reservations.
 6. After both maintainers confirm readiness, Vercel owner sets Production
    `BUY_ENABLED=true` and redeploys the approved main commit. Share the deployed
@@ -103,3 +104,15 @@ accounts, sessions, existing secrets and bindings. Nothing is automatically publ
 To stop new reservations, set website `BUY_ENABLED=false` and redeploy. Keep the
 inventory integration enabled while existing holds still need expiry, fulfillment
 or cancellation. Do not delete holds or replay sales as a rollback.
+
+
+## December 13 continuation
+
+The inventory schema migration has been applied once with before/after audits;
+never replay it. Hosted staging exercised the reservation and staff pickup flows.
+The original source workbook is now served only after inventory authentication.
+The reservation privacy notice is prepared in Spanish and English in this branch.
+Website PR #2 still needs its required independent approval. Keep Production Buy
+disabled until the approved main commit is deployed, paired inventory code/flags
+are ready, and actual customer/store email delivery is verified. WhatsApp will be
+added later; the inventory opt-in flag prevents creating undeliverable jobs.
