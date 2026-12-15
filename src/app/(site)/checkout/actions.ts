@@ -5,7 +5,7 @@ import { CARRIER_LABELS } from "@/data/catalog";
 import { getDict, getLang } from "@/i18n/server";
 import { type Country, type Order, type PayoutMethod, PAYOUTS_BY_COUNTRY, newOrderId, quoteById, saveOrder } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
-import { orderConfirmationEmail } from "@/lib/emails";
+import { newOrderAlertEmail, orderConfirmationEmail } from "@/lib/emails";
 import { DEFAULT_DROPOFF, getLocation } from "@/lib/locations";
 import { parseAnswers } from "@/lib/quote-params";
 import { notifyNewOrder } from "@/lib/whatsapp";
@@ -121,9 +121,12 @@ export async function createOrder(_prev: CheckoutState, form: FormData): Promise
 
   await saveOrder(order);
 
-  // Confirmation email + WhatsApp alert to the manager. Failures never block the order; they're logged in its history.
-  const [sent, wa] = await Promise.all([
+  // Confirmation email to the customer + new-order alerts to us (email and WhatsApp).
+  // Failures never block the order; they're logged in its history.
+  const alert = newOrderAlertEmail(order);
+  const [sent, alerted, wa] = await Promise.all([
     sendEmail(orderConfirmationEmail(order)).catch((e) => ({ ok: false, mode: "smtp", detail: String(e) })),
+    sendEmail(alert).catch((e) => ({ ok: false, mode: "smtp", detail: String(e) })),
     notifyNewOrder(order).catch((e) => ({ ok: false, detail: String(e) })),
   ]);
   const at = new Date().toISOString();
@@ -132,6 +135,7 @@ export async function createOrder(_prev: CheckoutState, form: FormData): Promise
     status,
     note: sent.ok ? `Confirmation email sent to ${email}${sent.mode === "outbox" ? " (local preview)" : ""}` : `Confirmation email NOT sent: ${sent.detail}`,
   });
+  order.history.push({ at, status, note: alerted.ok ? `New-order alert emailed to ${alert.to}` : `New-order alert email NOT sent: ${alerted.detail}` });
   order.history.push({ at, status, note: wa.ok ? `WhatsApp alert sent to manager${wa.detail ? ` (${wa.detail})` : ""}` : `WhatsApp alert NOT sent: ${wa.detail}` });
   await saveOrder(order);
 

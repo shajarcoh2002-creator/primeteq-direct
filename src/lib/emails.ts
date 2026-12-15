@@ -6,6 +6,7 @@ import type { EmailMessage } from "./email";
 import { siteUrl } from "./email";
 import { getLocation, mapsUrl } from "./locations";
 import { policyFor } from "./policy";
+import { orderSummaryFields } from "./whatsapp";
 
 // Transactional email templates, in the language the customer used on the site.
 // Inline styles only (email clients ignore stylesheets).
@@ -261,4 +262,36 @@ ${after}
 
 ${c.questions} ${CONTACT.email}`;
   return { to: order.customer.email, subject: fmt(c.labelSubject, { id: order.id }), html, text };
+}
+
+/**
+ * Internal alert to Prime Teq on every new order (Spanish). Goes to ORDER_ALERT_EMAIL if set
+ * (comma-separated), otherwise to the public sales address. Reply-To is the customer.
+ */
+export function newOrderAlertEmail(order: Order): EmailMessage {
+  const [id, device, price, name, contact, payout, delivery, link] = orderSummaryFields(order);
+  const rows: [string, string][] = [
+    ["Equipo", device],
+    ["Oferta", price],
+    ["Cliente", name],
+    ["Contacto", contact],
+    ["Pago", payout],
+    ["Entrega", delivery],
+  ];
+  const html = layout(
+    "es",
+    `Nueva orden ${id}`,
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-top:1px solid ${LINE};margin:0 0 20px">
+${rows.map(([k, v]) => `<tr><td style="padding:8px 0;border-bottom:1px solid ${LINE};color:${MUTED}">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid ${LINE};text-align:right;font-weight:600">${esc(v)}</td></tr>`).join("\n")}
+</table>
+${button(link, "Ver orden en el admin")}`,
+  );
+  const text = [`Nueva orden ${id}`, ...rows.map(([k, v]) => `${k}: ${v}`), `Ver: ${link}`].join("\n");
+  return {
+    to: process.env.ORDER_ALERT_EMAIL?.trim() || CONTACT.email,
+    subject: `Nueva orden ${id} · ${order.item.modelName} ${order.item.storage} · ${price}`,
+    html,
+    text,
+    replyTo: order.customer.email || undefined,
+  };
 }

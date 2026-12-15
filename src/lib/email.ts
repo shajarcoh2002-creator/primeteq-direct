@@ -15,6 +15,8 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  /** Reply-To; defaults to the public contact address. */
+  replyTo?: string;
 }
 
 export interface EmailResult {
@@ -55,7 +57,7 @@ export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
     try {
       await transport().sendMail({
         from: { name: "Prime Teq", address: from! },
-        replyTo: CONTACT.email,
+        replyTo: msg.replyTo || CONTACT.email,
         to: msg.to,
         subject: msg.subject,
         html: msg.html,
