@@ -23,7 +23,7 @@ const copy = {
     send: (hours: number) => `Reserve for ${hours} hours`,
     sending: "Reserving…",
     terms:
-      "Your contact details will be used to manage this reservation. No online payment. Pay in store by cash, Yappy or card.",
+      "Your contact details will be used to manage this reservation. Pay at pickup by cash, Yappy, or bank transfer.",
     confirm: "Reservation confirmed",
     inactive: "This reservation is no longer active",
     reference: "Reference",
@@ -60,7 +60,7 @@ const copy = {
     send: (hours: number) => `Reservar por ${hours} horas`,
     sending: "Reservando…",
     terms:
-      "Usaremos tus datos para gestionar esta reserva. Sin pago en línea. Paga en tienda en efectivo, Yappy o tarjeta.",
+      "Usaremos tus datos para gestionar esta reserva. Paga al retirar en efectivo, por Yappy o mediante transferencia bancaria.",
     confirm: "Reserva confirmada",
     inactive: "Esta reserva ya no está activa",
     reference: "Referencia",

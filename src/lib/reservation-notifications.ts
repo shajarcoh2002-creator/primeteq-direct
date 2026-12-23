@@ -1,7 +1,7 @@
 import "server-only";
 import { sendEmail } from "./email";
 import { CONTACT } from "./contact";
-import { DEFAULT_DROPOFF, locationLine } from "./locations";
+import { DEFAULT_DROPOFF } from "./locations";
 import { inventoryRequest } from "./inventory-api";
 
 type Job = {
@@ -27,54 +27,80 @@ const escape = (text: string) =>
         c
       ]!,
   );
+function deviceLabel(item: { model?: string; storage?: string }, es: boolean) {
+  const input = String(item.model || "");
+  const capacity = /\b\d+(?:\.\d+)?\s*(?:GB|TB)\b/i;
+  const unlocked = /\b(?:factory unlocked|carrier unlocked|sim unlocked|unlocked|liberado|desbloqueado)\b/i;
+  const storage = (String(item.storage || "").match(capacity)?.[0] || input.match(capacity)?.[0] || "")
+    .replace(/\s*(GB|TB)$/i, " $1").toUpperCase();
+  const model = input.replace(/\bA\d{4}(?:\s*[/,;]\s*A\d{4})*\b/gi, "")
+    .replace(/\b\d+(?:\.\d+)?\s*(?:GB|TB)\b/gi, "")
+    .replace(unlocked, "").replace(/\(\s*\)|\[\s*\]/g, "")
+    .replace(/\s+/g, " ").replace(/^[\s,;/·-]+|[\s,;/·-]+$/g, "");
+  const name = model || (es ? "Equipo" : "Device");
+  const specs = [storage, unlocked.test(input) ? (es ? "liberado" : "unlocked") : ""].filter(Boolean);
+  return { name, display: specs.length ? `${name} (${specs.join(", ")})` : name };
+}
+
 export function reservationMessage(job: Job) {
   const es = job.language === "es",
     item = JSON.parse(job.item_json),
-    amount = new Intl.NumberFormat(es ? "es-PA" : "en-US", {
+    amount = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-    }).format(job.price_cents / 100);
+    }).format(job.price_cents / 100) + " USD";
   const expiry = new Intl.DateTimeFormat(es ? "es-PA" : "en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
+    dateStyle: "long",
     timeZone: "America/Panama",
   }).format(new Date(job.expires_at));
   const active =
     job.status === "reserved" && new Date(job.expires_at) > new Date();
-  const subject = es
-    ? `Reserva ${job.reference} - PrimeTeq Direct`
-    : `Reservation ${job.reference} - PrimeTeq Direct`;
-  const lines = es
-    ? [
-        `Hola ${job.name},`,
-        active
-          ? `Tu dispositivo está reservado por ${job.hold_hours} horas.`
-          : "Esta reserva ya no está activa. Contacta a BH Tech antes de visitar la tienda.",
-        `${item.model} ${item.storage || ""} · ${amount}`,
-        `Referencia: ${job.reference}`,
-        `Vence: ${expiry} (hora de Panamá)`,
-        locationLine(DEFAULT_DROPOFF, "es"),
-        "Paga y retira en tienda: efectivo, Yappy o tarjeta. No se ha cobrado ningún pago en línea.",
-        `WhatsApp: ${CONTACT.whatsapp}`,
-      ]
-    : [
-        `Hi ${job.name},`,
-        active
-          ? `Your device is reserved for ${job.hold_hours} hours.`
-          : "This reservation is no longer active. Contact BH Tech before visiting the store.",
-        `${item.model} ${item.storage || ""} · ${amount}`,
-        `Reference: ${job.reference}`,
-        `Expires: ${expiry} (Panama time)`,
-        locationLine(DEFAULT_DROPOFF, "en"),
-        "Pay and pick up in store: cash, Yappy or card. No online payment has been charged.",
-        `WhatsApp: ${CONTACT.whatsapp}`,
-      ];
-  const text = lines.join("\n\n");
-  return {
-    subject,
-    text,
-    html: `<div style="font:16px Arial;max-width:600px;color:#142638">${lines.map((line) => `<p>${escape(line)}</p>`).join("")}</div>`,
-  };
+  const device = deviceLabel(item, es);
+  const subject = `${active
+    ? es ? "Tu reserva en PrimeTeq está confirmada" : "Your PrimeTeq reservation is confirmed"
+    : es ? "Actualización de tu reserva en PrimeTeq" : "Update on your PrimeTeq reservation"} · ${job.reference}`;
+  const greeting = es ? `Hola, ${job.name}:` : `Hi ${job.name},`;
+  const intro = active
+    ? es ? `Tu ${device.name} está reservado para retirar en BH Tech.` : `Your ${device.name} is reserved for pickup at BH Tech.`
+    : es ? "Esta reserva ya no está activa. Contacta a BH Tech antes de visitar la tienda."
+      : "This reservation is no longer active. Contact BH Tech before visiting the store.";
+  const details = es ? "Detalles de la reserva" : "Reservation details";
+  const summary = [
+    [es ? "Número de reserva" : "Reservation number", job.reference],
+    [es ? "Equipo" : "Device", device.display],
+    ...(active ? [
+      [es ? "Monto a pagar al retirar" : "Amount due at pickup", amount],
+      [es ? "Fecha límite de retiro" : "Pick up by", expiry],
+    ] : []),
+  ];
+  const pickup = es ? "Retiro y pago" : "Pickup and payment";
+  const address = [
+    `BH Tech, ${DEFAULT_DROPOFF.address[job.language].replace(/, (?:BH Tech store|local BH Tech)$/i, "")}`,
+    es ? DEFAULT_DROPOFF.area : DEFAULT_DROPOFF.area.replace("Ciudad de Panamá", "Panama City"),
+  ];
+  const payment = es
+    ? "Al llegar, muestra este correo o indica tu número de reserva. Puedes pagar en efectivo, por Yappy o mediante transferencia bancaria."
+    : "When you arrive, show this email or give your reservation number. You can pay by cash, Yappy, or bank transfer.";
+  const help = es
+    ? `¿Necesitas ayuda con el retiro? Responde a este correo o escríbenos por WhatsApp al ${CONTACT.whatsapp}.`
+    : `Need help with pickup? Reply to this email or message us on WhatsApp at ${CONTACT.whatsapp}.`;
+  const signoff = es ? ["Gracias,", "El equipo de PrimeTeq Direct"] : ["Thank you,", "The PrimeTeq Direct team"];
+  const text = [
+    greeting, intro, [details, ...summary.map(([label, value]) => `${label}: ${value}`)].join("\n"),
+    ...(active ? [[pickup, ...address].join("\n"), payment] : []), help, signoff.join("\n"),
+  ].join("\n\n");
+  const heading = (value: string) => `<h2 style="font-size:17px;margin:24px 0 8px">${escape(value)}</h2>`;
+  const paragraph = (value: string) => `<p style="margin:0 0 16px">${escape(value)}</p>`;
+  const html = `<div lang="${job.language}" style="font:16px/1.5 Arial,sans-serif;max-width:600px;margin:auto;color:#142638">
+    ${paragraph(greeting)}${paragraph(intro)}
+    ${heading(details)}
+    <div style="background:#f2f5f8;color:#142638;border:1px solid #d8e1ea;border-radius:8px;padding:12px 16px">
+      ${summary.map(([label, value]) => `<div style="margin:4px 0"><strong>${escape(label)}:</strong> ${escape(value)}</div>`).join("")}
+    </div>
+    ${active ? `${heading(pickup)}<p style="margin:0 0 16px">${address.map(escape).join("<br>")}</p>${paragraph(payment)}` : "<br>"}
+    ${paragraph(help)}<p style="margin:0">${signoff.map(escape).join("<br>")}</p>
+  </div>`;
+  return { subject, text, html };
 }
 export async function deliverReservationNotification(job: Job): Promise<boolean> {
   const message = reservationMessage(job),

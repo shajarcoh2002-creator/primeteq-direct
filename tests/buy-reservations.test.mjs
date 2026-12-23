@@ -213,31 +213,33 @@ test("customer confirmations are bilingual, escape user text and describe expire
     "./email": { sendEmail: async () => ({ ok: true }) },
     "./contact": { CONTACT: { whatsapp: "+507 6000 0000" } },
     "./locations": {
-      DEFAULT_DROPOFF: {},
-      locationLine: (_, lang) =>
-        lang === "es" ? "Tienda BH Tech" : "BH Tech store",
+      DEFAULT_DROPOFF: { address: { en: "Plaza Pacífica (Super 99), BH Tech store", es: "Plaza Pacífica (Super 99), local BH Tech" }, area: "Punta Paitilla, Ciudad de Panamá" },
     },
     "./inventory-api": { inventoryRequest: async () => ({ jobs: [] }) },
   });
   const job = {
-    reference: "PT-test",
+    reference: "PT-R-26-0041",
     name: "<script>bad</script>",
     language: "en",
     price_cents: 25000,
-    item_json: JSON.stringify(mockItem),
-    expires_at: new Date(Date.now() + 48 * 3600000).toISOString(),
+    item_json: JSON.stringify({ ...mockItem, model: "iPhone 17 256GB Unlocked A3258/A3519/A3520/A3521", storage: "256GB" }),
+    expires_at: new Date(Date.UTC(new Date().getUTCFullYear() + 1, 11, 26, 0, 42)).toISOString(),
     status: "reserved",
     hold_hours: 24,
   };
   const english = api.reservationMessage(job);
-  assert.match(english.text, /reserved for 24 hours/);
-  assert.match(english.text, /cash, Yappy or card/);
+  assert.equal(english.subject, "Your PrimeTeq reservation is confirmed · PT-R-26-0041");
+  assert.match(english.text, /Device: iPhone 17 \(256 GB, unlocked\)/);
+  assert.match(english.text, /Pick up by: December 25, \d{4}\n/);
+  assert.match(english.text, /cash, Yappy, or bank transfer/);
+  assert.doesNotMatch(english.text, /A3258|\bcard\b|\d:\d\d\s?[AP]M/i);
   assert.ok(!english.html.includes("<script>"));
   assert.ok(english.html.includes("&lt;script&gt;"));
-  assert.match(
-    api.reservationMessage({ ...job, language: "es" }).text,
-    /reservado por 24 horas/,
-  );
+  const spanish = api.reservationMessage({ ...job, language: "es" });
+  assert.match(spanish.text, /Fecha límite de retiro: 25 de diciembre de \d{4}\n/);
+  assert.match(spanish.text, /en efectivo, por Yappy o mediante transferencia bancaria/);
+  assert.match(spanish.text, /Equipo: iPhone 17 \(256 GB, liberado\)/);
+  assert.doesNotMatch(spanish.text, /tarjeta/);
   assert.match(
     api.reservationMessage({ ...job, status: "expired" }).text,
     /no longer active/,
