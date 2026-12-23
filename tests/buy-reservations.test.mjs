@@ -100,10 +100,15 @@ test("missing, null and empty photos render a bilingual placeholder and duration
       react: React,
       "react/jsx-runtime": jsxRuntime,
       "next/image": { default: () => { throw Error("No image should render without a source"); } },
+      "next/navigation": { useRouter: () => ({ refresh() {} }) },
       "@/i18n/client": { useI18n: () => ({ lang }) },
       "@/lib/contact": { CONTACT: { whatsappUrl: "https://example.invalid" } },
     });
-    const html = renderToStaticMarkup(React.createElement(ui.default, { catalog }));
+    const reserved = { ...catalog.items[0], id: "held-listing", model: "Held Phone", availability: "reserved" };
+    const html = renderToStaticMarkup(React.createElement(ui.default, {
+      catalog: { ...catalog, items: [...catalog.items, reserved] },
+    }));
+    assert.doesNotMatch(html, /Held Phone/);
     assert.equal((html.match(new RegExp(lang === "en" ? "Photo coming soon" : "Foto próximamente", "g")) || []).length, 4);
     assert.match(html, lang === "en" ? /24 hours/ : /24 horas/);
     assert.ok(!html.includes("48"));

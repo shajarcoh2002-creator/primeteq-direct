@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Catalog, CatalogItem, Receipt } from "@/lib/inventory-api";
@@ -12,7 +13,6 @@ const copy = {
     search: "Search model, storage or color",
     all: "All conditions",
     available: "Available",
-    reserved: "Reserved",
     reserve: "Reserve this device",
     empty:
       "No devices match your search. Check back soon or contact us on WhatsApp.",
@@ -39,7 +39,6 @@ const copy = {
     refresh: "Refresh catalog",
     photos: "Product photos",
     noPhoto: "Photo coming soon",
-    held: "This device is now reserved.",
     accept: (hours: number) => `I understand the ${hours}-hour hold and in-store payment/pickup.`,
   },
   es: {
@@ -49,7 +48,6 @@ const copy = {
     search: "Buscar modelo, capacidad o color",
     all: "Todas las condiciones",
     available: "Disponible",
-    reserved: "Reservado",
     reserve: "Reservar este equipo",
     empty:
       "No hay equipos que coincidan. Vuelve pronto o contáctanos por WhatsApp.",
@@ -76,16 +74,17 @@ const copy = {
     refresh: "Actualizar catálogo",
     photos: "Fotos del producto",
     noPhoto: "Foto próximamente",
-    held: "Este equipo está reservado.",
     accept: (hours: number) => `Entiendo la reserva de ${hours} horas y el pago/retiro en tienda.`,
   },
 };
 export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
+  const router = useRouter();
   const { lang } = useI18n(),
     t = copy[lang],
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState<CatalogItem | null>(null),
     [receipt, setReceipt] = useState<Receipt | null>(null),
+    [hiddenListingIds, setHiddenListingIds] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [key, setKey] = useState(""),
@@ -104,6 +103,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
       currency: "USD",
     }).format(value / 100);
   const rows = catalog.items.filter((item) =>
+    item.availability === "available" && !hiddenListingIds.includes(item.id) &&
     [item.model, item.storage, item.color, item.condition[lang]]
       .join(" ")
       .toLowerCase()
@@ -144,6 +144,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
         }),
       });
       if (!response.ok) {
+        if (response.status === 409) router.refresh();
         const result = (await response.json().catch(() => ({}))) as {
           error?: string;
         };
@@ -158,8 +159,11 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
         );
       }
       const result = (await response.json()) as Receipt;
+      if (result.status === "reserved" && new Date(result.expires_at) > new Date())
+        setHiddenListingIds((ids) => [...ids, selected.id]);
       setReceipt(result);
       setSelected(null);
+      router.refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : t.error);
     } finally {
@@ -217,9 +221,9 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
             /> : <div className="flex aspect-[4/3] items-center justify-center bg-paper p-4 text-muted">{t.noPhoto}</div>}
             <div className="space-y-3 p-5">
               <span
-                className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${item.availability === "available" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}
+                className="inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800"
               >
-                {item.availability === "available" ? t.available : t.reserved}
+                {t.available}
               </span>
               <h2 className="text-xl font-extrabold">{item.model}</h2>
               <p className="text-muted">
@@ -232,11 +236,10 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
                 {amount(item.price_cents)}
               </p>
               <button
-                className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={item.availability !== "available"}
+                className="btn btn-primary w-full"
                 onClick={() => open(item)}
               >
-                {item.availability === "available" ? t.reserve : t.held}
+                {t.reserve}
               </button>
             </div>
           </article>
