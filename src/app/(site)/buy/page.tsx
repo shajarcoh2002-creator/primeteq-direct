@@ -6,8 +6,8 @@ export async function generateMetadata() {
   return {
     title: buyEnabled()
       ? (await getLang()) === "es"
-        ? "Comprar y reservar"
-        : "Browse and reserve"
+        ? "Comprar teléfonos"
+        : "Shop phones"
       : (await getDict()).meta.buy,
   };
 }
