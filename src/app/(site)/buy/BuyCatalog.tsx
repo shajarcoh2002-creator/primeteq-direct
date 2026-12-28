@@ -117,13 +117,20 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
     checkoutAttempt = useRef<{ key: string; payload: string } | null>(null),
     submission = useRef(false);
   useEffect(() => {
-    try {
-      const stored: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) || "[]");
-      if (Array.isArray(stored)) {
-        setCart([...new Set(stored.filter((id): id is string => typeof id === "string"))].slice(0, CART_LIMIT));
-      }
-    } catch { /* Cart still works when browser storage is unavailable. */ }
-    setCartLoaded(true);
+    let canceled = false;
+    // Restore the browser cart after hydration, before writing the initial empty cart.
+    queueMicrotask(() => {
+      if (canceled) return;
+      try {
+        const stored: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) || "[]");
+        if (Array.isArray(stored)) {
+          const ids = stored.filter((id): id is string => typeof id === "string");
+          setCart([...new Set(ids)].slice(0, CART_LIMIT));
+        }
+      } catch { /* Cart still works when browser storage is unavailable. */ }
+      setCartLoaded(true);
+    });
+    return () => { canceled = true; };
   }, []);
   useEffect(() => {
     if (cartLoaded) {
