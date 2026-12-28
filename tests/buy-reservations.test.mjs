@@ -111,6 +111,8 @@ test("missing, null and empty photos render a bilingual placeholder and duration
     assert.doesNotMatch(html, /Held Phone/);
     assert.equal((html.match(new RegExp(lang === "en" ? "Photo coming soon" : "Foto próximamente", "g")) || []).length, 4);
     assert.match(html, lang === "en" ? /24 hours/ : /24 horas/);
+    assert.match(html, lang === "en" ? /Add to cart/ : /Agregar al carrito/);
+    assert.doesNotMatch(html, /Reserve this device|Reservar este equipo|name="phone"/);
     assert.ok(!html.includes("48"));
   }
 });
@@ -176,6 +178,23 @@ test("reservation proxy blocks cross-origin requests, ignores client rate identi
   assert.equal(forwarded.status, undefined);
   assert.equal(forwarded.purchase_cost, undefined);
   assert.equal(after.length, 1);
+
+  const cartResponse = await api.POST(
+    new Request("https://site.example.invalid/api/buy/reservations", {
+      method: "POST", headers: { origin: "https://site.example.invalid" },
+      body: JSON.stringify({ ...body, items: [
+        { listing_id: "a", listing_version: 1, price_cents: 25000, private_notes: "private" },
+        { listing_id: "b", listing_version: 2, price_cents: 30000, status: "sold" },
+      ] }),
+    }),
+  );
+  assert.equal(cartResponse.status, 200);
+  assert.deepEqual(forwarded.items, [
+    { listing_id: "a", price_cents: 25000, listing_version: 1 },
+    { listing_id: "b", price_cents: 30000, listing_version: 2 },
+  ]);
+  assert.equal(forwarded.listing_id, undefined);
+  assert.equal(after.length, 2);
 });
 
 test("reservation errors do not reveal upstream errors or configuration", async () => {
@@ -249,6 +268,16 @@ test("customer confirmations are bilingual, escape user text and describe expire
     api.reservationMessage({ ...job, status: "expired" }).text,
     /no longer active/,
   );
+  const order = { ...job, item_json: JSON.stringify({ ...mockItem, order_items: [
+    { model: "iPhone 17", storage: "256GB", price_cents: 25000 },
+    { model: "iPhone 17 Pro", storage: "512GB", price_cents: 50000 },
+  ] }) };
+  const grouped = api.reservationMessage(order);
+  assert.match(grouped.text, /Order number: PT-R-26-0041/);
+  assert.match(grouped.text, /Device: iPhone 17 Pro \(512 GB\) · \$500\.00 USD/);
+  assert.match(grouped.text, /Amount due at pickup: \$750\.00 USD/);
+  assert.match(api.reservationMessage({ ...order, language: "es" }).text, /Número de pedido: PT-R-26-0041/);
+  assert.doesNotMatch(api.reservationMessage({ ...order, status: "partial" }).text, /Amount due at pickup/);
 });
 
 

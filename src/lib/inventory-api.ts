@@ -25,6 +25,12 @@ export type Receipt = {
   item: CatalogItem;
   hold_hours: number;
 };
+export type CheckoutReceipt = {
+  reference: string;
+  expires_at: string;
+  price_cents: number;
+  reservations: Receipt[];
+};
 export const buyEnabled = () => process.env.BUY_ENABLED === "true";
 export class InventoryError extends Error {
   constructor(

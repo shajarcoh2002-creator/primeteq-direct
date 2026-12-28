@@ -19,6 +19,7 @@ type Job = {
   hold_hours: number;
   status: string;
 };
+type OrderItem = { model?: string; storage?: string; price_cents: number };
 const escape = (text: string) =>
   text.replace(
     /[&<>"']/g,
@@ -44,11 +45,12 @@ function deviceLabel(item: { model?: string; storage?: string }, es: boolean) {
 
 export function reservationMessage(job: Job) {
   const es = job.language === "es",
-    item = JSON.parse(job.item_json),
-    amount = new Intl.NumberFormat("en-US", {
+    item = JSON.parse(job.item_json) as OrderItem & { order_items?: OrderItem[] };
+  const orderItems = item.order_items;
+  const amount = (cents: number) => new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-    }).format(job.price_cents / 100) + " USD";
+    }).format(cents / 100) + " USD";
   const expiry = new Intl.DateTimeFormat(es ? "es-PA" : "en-US", {
     dateStyle: "long",
     timeZone: "America/Panama",
@@ -61,15 +63,23 @@ export function reservationMessage(job: Job) {
     : es ? "Actualización de tu reserva en PrimeTeq" : "Update on your PrimeTeq reservation"} · ${job.reference}`;
   const greeting = es ? `Hola, ${job.name}:` : `Hi ${job.name},`;
   const intro = active
-    ? es ? `Tu ${device.name} está reservado para retirar en BH Tech.` : `Your ${device.name} is reserved for pickup at BH Tech.`
+    ? orderItems && orderItems.length > 1
+      ? es ? "Tus equipos están reservados para retirar en BH Tech." : "Your devices are reserved for pickup at BH Tech."
+      : es ? `Tu ${device.name} está reservado para retirar en BH Tech.` : `Your ${device.name} is reserved for pickup at BH Tech.`
+    : job.status === "partial"
+      ? es ? "La disponibilidad de algunos equipos cambió. Contacta a BH Tech antes de visitar la tienda."
+        : "Availability changed for part of your order. Contact BH Tech before visiting the store."
     : es ? "Esta reserva ya no está activa. Contacta a BH Tech antes de visitar la tienda."
       : "This reservation is no longer active. Contact BH Tech before visiting the store.";
   const details = es ? "Detalles de la reserva" : "Reservation details";
   const summary = [
-    [es ? "Número de reserva" : "Reservation number", job.reference],
-    [es ? "Equipo" : "Device", device.display],
+    [orderItems ? (es ? "Número de pedido" : "Order number") : (es ? "Número de reserva" : "Reservation number"), job.reference],
+    ...(orderItems && orderItems.length > 1
+      ? orderItems.map((line) => [es ? "Equipo" : "Device", `${deviceLabel(line, es).display} · ${amount(line.price_cents)}`])
+      : [[es ? "Equipo" : "Device", device.display]]),
     ...(active ? [
-      [es ? "Monto a pagar al retirar" : "Amount due at pickup", amount],
+      [es ? "Monto a pagar al retirar" : "Amount due at pickup",
+        amount(orderItems?.reduce((sum, line) => sum + line.price_cents, 0) ?? job.price_cents)],
       [es ? "Fecha límite de retiro" : "Pick up by", expiry],
     ] : []),
   ];
@@ -79,8 +89,8 @@ export function reservationMessage(job: Job) {
     es ? DEFAULT_DROPOFF.area : DEFAULT_DROPOFF.area.replace("Ciudad de Panamá", "Panama City"),
   ];
   const payment = es
-    ? "Al llegar, muestra este correo o indica tu número de reserva. Puedes pagar en efectivo, por Yappy o mediante transferencia bancaria."
-    : "When you arrive, show this email or give your reservation number. You can pay by cash, Yappy, or bank transfer.";
+    ? `Al llegar, muestra este correo o indica tu número de ${orderItems ? "pedido" : "reserva"}. Puedes pagar en efectivo, por Yappy o mediante transferencia bancaria.`
+    : `When you arrive, show this email or give your ${orderItems ? "order" : "reservation"} number. You can pay by cash, Yappy, or bank transfer.`;
   const help = es
     ? `¿Necesitas ayuda con el retiro? Responde a este correo o escríbenos por WhatsApp al ${CONTACT.whatsapp}.`
     : `Need help with pickup? Reply to this email or message us on WhatsApp at ${CONTACT.whatsapp}.`;
@@ -104,14 +114,14 @@ export function reservationMessage(job: Job) {
 }
 export async function deliverReservationNotification(job: Job): Promise<boolean> {
   const message = reservationMessage(job),
-    item = JSON.parse(job.item_json);
+    item = JSON.parse(job.item_json) as OrderItem & { order_items?: OrderItem[] };
   if (job.channel === "customer_email")
     return (await sendEmail({ to: job.email, ...message })).ok;
   if (job.channel === "store_email")
     return (
       await sendEmail({
         to: process.env.RESERVATIONS_NOTIFY_EMAIL || CONTACT.email,
-        subject: `Website reservation ${job.reference}`,
+        subject: `Website ${item.order_items ? "order" : "reservation"} ${job.reference}`,
         text: `${job.name}\n${job.phone}\n${job.email}\nStatus: ${job.status}\n${message.text}`,
         html: `<p>${escape(job.name)} · ${escape(job.phone)} · ${escape(job.email)}</p><p>Status: ${escape(job.status)}</p>${message.html}`,
       })
@@ -125,8 +135,8 @@ export async function deliverReservationNotification(job: Job): Promise<boolean>
   if (!token || !number || !template) return false;
   const fields = [
     job.reference,
-    `${item.model} ${item.storage || ""}`,
-    `USD ${(job.price_cents / 100).toFixed(2)}`,
+    (item.order_items || [item]).map((line) => deviceLabel(line, job.language === "es").display).join(" / "),
+    `USD ${((item.order_items?.reduce((sum, line) => sum + line.price_cents, 0) ?? job.price_cents) / 100).toFixed(2)}`,
     job.name,
     `${job.phone} ${job.email}`,
     job.expires_at,
