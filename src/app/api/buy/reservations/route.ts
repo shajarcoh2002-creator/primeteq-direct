@@ -5,6 +5,7 @@ import {
   inventoryConfig,
   InventoryError,
   inventoryRequest,
+  type CheckoutReceipt,
   type Receipt,
 } from "@/lib/inventory-api";
 import { processReservationNotifications } from "@/lib/reservation-notifications";
@@ -44,13 +45,21 @@ export async function POST(request: Request) {
     const clientHash = createHash("sha256")
       .update(`${key}:${source}`)
       .digest("hex");
+    const items = body.items;
+    if (items !== undefined && (!Array.isArray(items) || items.length < 1 || items.length > 3 ||
+        items.some((item) => !item || typeof item !== "object" || Array.isArray(item)))) {
+      return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
+    }
+    const listingFields = (item: Record<string, unknown>) => ({
+      listing_id: item.listing_id,
+      price_cents: item.price_cents,
+      listing_version: item.listing_version,
+    });
     // Forward only customer input and a server-derived rate limit identity.
-    const receipt = await inventoryRequest<Receipt>("reservations", {
+    const receipt = await inventoryRequest<Receipt | CheckoutReceipt>("reservations", {
       method: "POST",
       body: JSON.stringify({
-        listing_id: body.listing_id,
-        price_cents: body.price_cents,
-        listing_version: body.listing_version,
+        ...(Array.isArray(items) ? { items: items.map(listingFields) } : listingFields(body)),
         request_key: body.request_key,
         name: body.name,
         email: body.email,
