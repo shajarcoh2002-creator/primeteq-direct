@@ -284,7 +284,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
         {rows.map((item) => (
           <article
             key={item.id}
-            className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
+            className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
           >
             {item.photos?.[0] ? <Image
               unoptimized
@@ -292,12 +292,12 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
               height={480}
               src={item.photos[0]}
               alt={`${item.model} ${item.color}`}
-              className="aspect-[4/3] w-full object-contain bg-paper p-4"
+              className="aspect-[4/3] w-full shrink-0 object-contain bg-paper p-4"
               loading="lazy"
-            /> : <div className="flex aspect-[4/3] items-center justify-center bg-paper p-4 text-muted">{t.noPhoto}</div>}
-            <div className="space-y-3 p-5">
+            /> : <div className="flex aspect-[4/3] shrink-0 items-center justify-center bg-paper p-4 text-muted">{t.noPhoto}</div>}
+            <div className="flex flex-1 flex-col gap-3 p-5">
               <span
-                className="inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800"
+                className="inline-flex self-start rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800"
               >
                 {t.available}
               </span>
@@ -311,7 +311,7 @@ export default function BuyCatalog({ catalog }: { catalog: Catalog }) {
               <p className="whitespace-pre-wrap text-sm text-muted">
                 {item.condition[lang]}
               </p>
-              <p className="text-2xl font-extrabold">
+              <p className="mt-auto text-2xl font-extrabold">
                 {amount(item.price_cents)}
               </p>
               <button
